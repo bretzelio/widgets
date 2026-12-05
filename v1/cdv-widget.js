@@ -123,7 +123,7 @@
   // Le texte du repère est animé directement (pas de Shadow DOM), valeur de secours si le JSON échoue.
   var PLAIN_FALLBACK = { devis: 60000, heures: 15000 };
   function initPlain(el) {
-    var field = el.getAttribute('data-cdv');
+    var field = el.getAttribute('data-cdv') || 'devis';
     var duration = parseInt(el.getAttribute('data-duration'), 10) || 1800;
     var src = el.getAttribute('data-source') || DEFAULT_SOURCE;
     el.setAttribute('data-cdv-ready', '');
@@ -147,7 +147,8 @@
   function boot() {
     var hosts = document.querySelectorAll('[data-cdv-widget]:not([data-cdv-ready])');
     Array.prototype.forEach.call(hosts, init);
-    var plain = document.querySelectorAll('[data-cdv="devis"]:not([data-cdv-ready]), [data-cdv="heures"]:not([data-cdv-ready])');
+    // Le chiffre en gras d'une phrase .cdv-counter est aussi rempli, même si l'éditeur a retiré son repère
+    var plain = document.querySelectorAll('[data-cdv="devis"]:not([data-cdv-ready]), [data-cdv="heures"]:not([data-cdv-ready]), .cdv-counter strong:not([data-cdv]):not([data-cdv-ready])');
     Array.prototype.forEach.call(plain, initPlain);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
