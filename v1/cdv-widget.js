@@ -5,7 +5,8 @@
  *   <script src="https://bretzelio.github.io/widgets/v1/cdv-widget.js" defer></script>
  *
  * Attributs (tous optionnels) :
- *   data-variant  "pastille" (défaut) | "carte"
+ *   data-variant  "pastille" (défaut) | "carte" | "nombre" (chiffre seul, dans une phrase)
+ *   data-field    avec "nombre" : "devis" (défaut) ou "heures"
  *   data-default  valeur affichée si le JSON est injoignable
  *   data-source   URL d'un autre compteur.json
  *   data-duration durée de l'animation en ms (défaut 1800)
@@ -67,7 +68,14 @@
     var root = host.__cdvRoot || host.attachShadow({ mode: 'open' });
     host.__cdvRoot = root;
     var html = '<style>' + CSS + '</style>';
-    if (variant === 'carte') {
+    if (variant === 'nombre') {
+      var field = host.getAttribute('data-field') === 'heures' ? 'heures' : 'devis';
+      if (field === 'heures') {
+        end = heures != null ? heures : end;
+        start = 0;
+      }
+      html = '<style>:host{display:inline;font:inherit;color:inherit}</style><span data-k="' + field + '">0</span>';
+    } else if (variant === 'carte') {
       html += '<div class="card">' +
         '<div class="item"><span class="n" data-k="devis">0</span><span class="l">devis générés</span></div>' +
         (heures != null ? '<div class="item"><span class="n" data-k="heures">0</span><span class="l">heures gagnées</span></div>' : '') +
@@ -81,9 +89,10 @@
     var seen = false;
     function run() {
       if (seen) return; seen = true;
-      animate(root.querySelector('[data-k="devis"]'), start, end, duration);
+      var d = root.querySelector('[data-k="devis"]');
+      if (d) animate(d, start, end, duration);
       var h = root.querySelector('[data-k="heures"]');
-      if (h && heures != null) animate(h, 0, heures, duration);
+      if (h) animate(h, variant === 'nombre' ? start : 0, variant === 'nombre' ? end : heures, duration);
     }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (es) {
