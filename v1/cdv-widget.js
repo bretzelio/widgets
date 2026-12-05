@@ -66,6 +66,7 @@
     var end = data ? Number(data.endValue) : parseInt(String(fallback).replace(/\D/g, ''), 10) || 0;
     var start = data && data.startValue != null ? Number(data.startValue) : 0;
     var heures = data && data.heures != null ? Number(data.heures) : null;
+    var startHeures = data && data.startHeures != null ? Number(data.startHeures) : 0;
     var date = data && data.maj ? formatDate(data.maj) : '';
 
     var root = host.__cdvRoot || host.attachShadow({ mode: 'open' });
@@ -75,7 +76,7 @@
       var field = host.getAttribute('data-field') === 'heures' ? 'heures' : 'devis';
       if (field === 'heures') {
         end = heures != null ? heures : end;
-        start = 0;
+        start = startHeures;
       }
       html = '<style>:host{display:inline;font:inherit;color:inherit}</style><span data-k="' + field + '">0</span>';
     } else if (variant === 'carte') {
@@ -95,7 +96,7 @@
       var d = root.querySelector('[data-k="devis"]');
       if (d) animate(d, start, end, duration);
       var h = root.querySelector('[data-k="heures"]');
-      if (h) animate(h, variant === 'nombre' ? start : 0, variant === 'nombre' ? end : heures, duration);
+      if (h) animate(h, variant === 'nombre' ? start : startHeures, variant === 'nombre' ? end : heures, duration);
     }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (es) {
@@ -131,7 +132,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
         var end = field === 'heures' ? Number(d.heures) : Number(d.endValue);
-        var start = field === 'heures' ? 0 : (d.startValue != null ? Number(d.startValue) : 0);
+        var start = field === 'heures' ? (d.startHeures != null ? Number(d.startHeures) : 0) : (d.startValue != null ? Number(d.startValue) : 0);
         if (!isFinite(end)) throw new Error('format');
         el.textContent = fmt.format(start);
         if ('IntersectionObserver' in window) {

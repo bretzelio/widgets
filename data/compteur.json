@@ -1,5 +1,6 @@
 {
   "startValue": 60000,
+  "startHeures": 12000,
   "endValue": 61222,
   "heures": 15306,
   "maj": "2026-12-05T13:53:13.103+01:00"
