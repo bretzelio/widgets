@@ -9,6 +9,9 @@
  *   data-field    avec "nombre" : "devis" (défaut) ou "heures"
  *   data-default  valeur affichée si le JSON est injoignable
  *   data-source   URL d'un autre compteur.json
+ *
+ * Repères simples (sans div) : tout élément portant data-cdv="devis" ou data-cdv="heures"
+ * est rempli et animé automatiquement.
  *   data-duration durée de l'animation en ms (défaut 1800)
  *
  * Le contenu texte du div reste visible tant que le widget n'est pas chargé (SEO / secours).
@@ -116,9 +119,36 @@
       });
   }
 
+  // Repères simples déjà présents dans une page : <strong data-cdv="devis">, data-cdv="heures"
+  // Le texte du repère est animé directement (pas de Shadow DOM), valeur de secours si le JSON échoue.
+  var PLAIN_FALLBACK = { devis: 60000, heures: 15000 };
+  function initPlain(el) {
+    var field = el.getAttribute('data-cdv');
+    var duration = parseInt(el.getAttribute('data-duration'), 10) || 1800;
+    var src = el.getAttribute('data-source') || DEFAULT_SOURCE;
+    el.setAttribute('data-cdv-ready', '');
+    fetch(src, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var end = field === 'heures' ? Number(d.heures) : Number(d.endValue);
+        var start = field === 'heures' ? 0 : (d.startValue != null ? Number(d.startValue) : 0);
+        if (!isFinite(end)) throw new Error('format');
+        el.textContent = fmt.format(start);
+        if ('IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function (es) {
+            if (es[0].isIntersecting) { io.disconnect(); animate(el, start, end, duration); }
+          }, { threshold: 0.3 });
+          io.observe(el);
+        } else animate(el, start, end, duration);
+      })
+      .catch(function () { el.textContent = fmt.format(PLAIN_FALLBACK[field]); });
+  }
+
   function boot() {
     var hosts = document.querySelectorAll('[data-cdv-widget]:not([data-cdv-ready])');
     Array.prototype.forEach.call(hosts, init);
+    var plain = document.querySelectorAll('[data-cdv="devis"]:not([data-cdv-ready]), [data-cdv="heures"]:not([data-cdv-ready])');
+    Array.prototype.forEach.call(plain, initPlain);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
