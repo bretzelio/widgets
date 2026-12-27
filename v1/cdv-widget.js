@@ -123,11 +123,15 @@
   // Repères simples déjà présents dans une page : <strong data-cdv="devis">, data-cdv="heures"
   // Le texte du repère est animé directement (pas de Shadow DOM), valeur de secours si le JSON échoue.
   var PLAIN_FALLBACK = { devis: 60000, heures: 15000 };
+  // Le suivi se fait en mémoire et non dans un attribut : l'éditeur Odoo enregistrait l'attribut dans la page,
+  // et le compteur restait alors figé.
+  var done = new WeakSet();
   function initPlain(el) {
+    if (done.has(el)) return;
+    done.add(el);
     var field = el.getAttribute('data-cdv') || 'devis';
     var duration = parseInt(el.getAttribute('data-duration'), 10) || 1800;
     var src = el.getAttribute('data-source') || DEFAULT_SOURCE;
-    el.setAttribute('data-cdv-ready', '');
     fetch(src, { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
@@ -149,7 +153,7 @@
     var hosts = document.querySelectorAll('[data-cdv-widget]:not([data-cdv-ready])');
     Array.prototype.forEach.call(hosts, init);
     // Le chiffre en gras d'une phrase .cdv-counter est aussi rempli, même si l'éditeur a retiré son repère
-    var plain = document.querySelectorAll('[data-cdv="devis"]:not([data-cdv-ready]), [data-cdv="heures"]:not([data-cdv-ready]), .cdv-counter strong:not([data-cdv]):not([data-cdv-ready])');
+    var plain = document.querySelectorAll('[data-cdv="devis"], [data-cdv="heures"], .cdv-counter strong:not([data-cdv])');
     Array.prototype.forEach.call(plain, initPlain);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
